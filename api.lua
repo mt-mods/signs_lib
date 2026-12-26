@@ -657,8 +657,7 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 	cur_color = nil
 
 	for _, word in ipairs(words) do
-		local xoffs = (xpos - start_xpos)
-		if (xoffs > 0) and ((xoffs + word.w) > end_xpos) then
+		if xpos > start_xpos and xpos + word.w > end_xpos then
 			table.insert(texture, fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
 			xpos = start_xpos
 			ypos = ypos + line_height + def.line_spacing
