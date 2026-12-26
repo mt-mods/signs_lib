@@ -11,6 +11,7 @@ local function log(level, messagefmt, ...)
 end
 
 local function get_sign_formspec() end
+local function get_text_style() end
 
 -- Unsaved edits, by player name. Nothing reaches the sign until "Write" is pressed.
 local drafts = {}
@@ -176,7 +177,7 @@ core.register_entity("signs_lib:text", {
 		visual = "mesh",
 		mesh = "signs_lib_standard_sign_entity_wall.obj",
 		textures = {},
-		static_save = true,
+		static_save = false, -- the restore LBM recreates it whenever runs
 		backface_culling = false,
 	},
 	on_activate = function(self)
@@ -273,14 +274,45 @@ function signs_lib.spawn_entity(pos, texture, glow)
 	end
 end
 
+local TEXTURE_CACHE_SIZE = 500
+local texture_cache, texture_cache_old = {}, {}
+local texture_cache_count = 0
+
+local function get_sign_texture(pos, text)
+	local style = get_text_style(core.get_meta(pos))
+	local key = table.concat({
+		core.get_node(pos).name,
+		style.unifont and "u" or "",
+		style.widefont and "w" or "",
+		style.color,
+		text,
+	}, "|")
+
+	local texture = texture_cache[key]
+	if texture then return texture end
+
+	texture = texture_cache_old[key]
+	if not texture then
+		local lines = signs_lib.split_lines_and_words(signs_lib.Utf8ToAnsi(text))
+		texture = signs_lib.make_sign_texture(lines, pos, style)
+		if not texture then return end
+	end
+
+	if texture_cache_count >= TEXTURE_CACHE_SIZE then
+		texture_cache_old = texture_cache
+		texture_cache = {}
+		texture_cache_count = 0
+	end
+	texture_cache[key] = texture
+	texture_cache_count = texture_cache_count + 1
+	return texture
+end
+
 function signs_lib.set_obj_text(pos, text, glow)
-	local split = signs_lib.split_lines_and_words
-	local text_ansi = signs_lib.Utf8ToAnsi(text)
 	signs_lib.delete_objects(pos)
 	-- only create sign entity for actual text
-	if text_ansi and text_ansi ~= "" then
-		signs_lib.spawn_entity(pos,
-				signs_lib.make_sign_texture(split(text_ansi), pos), glow)
+	if text and text ~= "" then
+		signs_lib.spawn_entity(pos, get_sign_texture(pos, text), glow)
 	end
 end
 
@@ -433,7 +465,7 @@ local function trim_input(text)
 	return text:sub(1, last), cut_chars
 end
 
-local function get_text_style(meta)
+function get_text_style(meta)
 	return {
 		unifont = meta:get_int("unifont") == 1,
 		widefont = meta:get_int("widefont") == 1,
