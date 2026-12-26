@@ -746,7 +746,7 @@ end
 function signs_lib.rightclick_sign(pos, node, player, _itemstack, _pointed_thing)
 
 	if not player or not signs_lib.can_modify(pos, player) then return end
-	if not player.get_meta then return end
+	if type(player) ~= "userdata" then return end -- ignore fake players (e.g. pipeworks deployers)
 
 	player:get_meta():set_string("signslib:pos", core.pos_to_string(pos))
 	core.show_formspec(player:get_player_name(), "signs_lib:sign", get_sign_formspec(pos, node.name))
