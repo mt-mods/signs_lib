@@ -1241,7 +1241,7 @@ core.register_lbm({
 	run_at_every_load = true,
 	action = function(pos, node)
 
-		local fdir = node.param2 % 8
+		local fdir = node.param2 % 4 -- ignore axis bits, only the horizontal rotation matters
 		local signpos = {
 			x = pos.x + signs_lib.fdir_to_back[fdir+1][1],
 			y = pos.y,
