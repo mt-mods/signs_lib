@@ -12,6 +12,9 @@ end
 
 local function get_sign_formspec() end
 
+-- Unsaved edits, by player name. Nothing reaches the sign until "Write" is pressed.
+local drafts = {}
+
 signs_lib.glow_item = "basic_materials:energy_crystal_simple"
 
 signs_lib.lbm_restore_nodes = {}
@@ -415,7 +418,27 @@ local MAX_INPUT_CHARS = 400
 -- helper functions to trim sign text input/output
 
 local function trim_input(text)
-	return text:sub(1, math.min(MAX_INPUT_CHARS, text:len()))
+	-- Fix pasting from Windows: CR instead of LF
+	text = text:gsub("\r\n?", "\n")
+	if #text <= MAX_INPUT_CHARS then
+		return text, 0
+	end
+
+	-- don't cut a multi-byte UTF-8 character in half
+	local last = MAX_INPUT_CHARS
+	while last > 0 and text:find("^[\128-\191]", last + 1) do
+		last = last - 1
+	end
+	local _, cut_chars = text:sub(last + 1):gsub("[^\128-\191]", "")
+	return text:sub(1, last), cut_chars
+end
+
+local function get_text_style(meta)
+	return {
+		unifont = meta:get_int("unifont") == 1,
+		widefont = meta:get_int("widefont") == 1,
+		color = meta:get_string("text_color"), -- empty: use the sign's default_color
+	}
 end
 
 local function build_char_db(font_size)
@@ -513,7 +536,7 @@ local function char_tex_wide(font_name, ch)
 	end
 end
 
-local function make_line_texture(line, lineno, pos, line_width, line_height, cwidth_tab, font_size, colorbgw, cwidth_tab_wide, force_unicode_font)
+local function make_line_texture(line, lineno, pos, line_width, line_height, cwidth_tab, font_size, colorbgw, cwidth_tab_wide, style)
 	local width = 0
 	local maxw = 0
 	local font_name = "signs_lib_font_"..font_size.."px"
@@ -521,7 +544,7 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 	local words = { }
 	local node = core.get_node(pos)
 	local def = core.registered_items[node.name]
-	local default_color = def.default_color or 0
+	local default_color = style.color ~= "" and style.color or def.default_color or 0
 
 	local cur_color = tonumber(default_color, 16)
 
@@ -546,7 +569,7 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 			end
 
 			local wide_skip = 0
-			if force_unicode_font then
+			if style.unifont then
 				if wide_c then
 					wide_skip = #wide_c + 3
 					wide_type = "u"
@@ -656,39 +679,46 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 
 	cur_color = nil
 
+	local cut_word = false
+	local function draw(tex)
+		if lineno < def.number_of_lines then
+			table.insert(texture, tex)
+		end
+	end
+
 	for _, word in ipairs(words) do
 		if xpos > start_xpos and xpos + word.w > end_xpos then
-			table.insert(texture, fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
+			draw(fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
 			xpos = start_xpos
 			ypos = ypos + line_height + def.line_spacing
 			lineno = lineno + 1
-			if lineno >= def.number_of_lines then break end
-			table.insert(texture, fill_line(xpos, ypos, end_xpos, cur_color, font_size, colorbgw))
+			draw(fill_line(xpos, ypos, end_xpos, cur_color, font_size, colorbgw))
 		end
 		for _, ch in ipairs(word.chars) do
 			if xpos + ch.off + ch.w > end_xpos then
-				table.insert(texture, fill_line(xpos + ch.off, ypos, end_xpos, "n", font_size, colorbgw))
+				draw(fill_line(xpos + ch.off, ypos, end_xpos, "n", font_size, colorbgw))
+				cut_word = cut_word or lineno < def.number_of_lines
 				break
 			end
 			if ch.col ~= cur_color then
 				cur_color = ch.col
-				table.insert(texture, fill_line(xpos + ch.off, ypos, end_xpos, cur_color, font_size, colorbgw))
+				draw(fill_line(xpos + ch.off, ypos, end_xpos, cur_color, font_size, colorbgw))
 			end
-			table.insert(texture, (":%d,%d=%s"):format(xpos + ch.off, ypos, ch.tex))
+			draw((":%d,%d=%s"):format(xpos + ch.off, ypos, ch.tex))
 		end
 		xpos = xpos + word.w
 		if xpos < end_xpos then
-			table.insert(texture, (":%d,%d="):format(xpos, ypos) .. char_tex(font_name, " "))
+			draw((":%d,%d="):format(xpos, ypos) .. char_tex(font_name, " "))
 			xpos = xpos + cwidth_tab[" "]
 		end
 	end
 
-	table.insert(texture, fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
+	draw(fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
 
-	return table.concat(texture), lineno
+	return table.concat(texture), lineno, cut_word
 end
 
-function signs_lib.make_sign_texture(lines, pos)
+function signs_lib.make_sign_texture(lines, pos, style)
 	local node = core.get_node(pos)
 	local meta = core.get_meta(pos)
 
@@ -701,8 +731,8 @@ function signs_lib.make_sign_texture(lines, pos)
 	local char_width
 	local char_width_wide
 	local colorbgw
-	local widemult = meta:get_int("widefont") == 1 and 0.5 or 1
-	local force_unicode_font = meta:get_int("unifont") == 1
+	style = style or get_text_style(meta)
+	local widemult = style.widefont and 0.5 or 1
 
 	if def.font_size and (def.font_size == 32 or def.font_size == 31) then
 		font_size = 32
@@ -720,17 +750,27 @@ function signs_lib.make_sign_texture(lines, pos)
 		colorbgw = signs_lib.colorbgw16
 	end
 
-	local texture = { ("[combine:%dx%d"):format(line_width, (line_height + def.line_spacing) * def.number_of_lines * def.vert_scaling) }
+	local height = (line_height + def.line_spacing) * def.number_of_lines * def.vert_scaling
+	local texture = { ("[combine:%dx%d"):format(line_width, height) }
 
 	local lineno = 0
+	local lines_used = 0
+	local cut_words = false
 	for i = 1, #lines do
-		if lineno >= def.number_of_lines then break end
-		local linetex, ln = make_line_texture(lines[i], lineno, pos, line_width, line_height, char_width, font_size, colorbgw, char_width_wide, force_unicode_font)
+		local linetex, ln, cut_word = make_line_texture(lines[i], lineno, pos, line_width, line_height, char_width, font_size, colorbgw, char_width_wide, style)
 		table.insert(texture, linetex)
 		lineno = ln + 1
+		cut_words = cut_words or cut_word
+		if #lines[i] > 0 then -- trailing blank lines don't matter
+			lines_used = lineno
+		end
 	end
 	table.insert(texture, "^[makealpha:0,0,0")
-	return table.concat(texture, "")
+	return table.concat(texture, ""), {
+		hidden_lines = math.max(0, lines_used - def.number_of_lines),
+		cut_words = cut_words,
+		aspect = line_width / widemult / height,
+	}
 end
 
 function signs_lib.split_lines_and_words(text)
@@ -747,8 +787,16 @@ function signs_lib.rightclick_sign(pos, node, player, _itemstack, _pointed_thing
 	if not player or not signs_lib.can_modify(pos, player) then return end
 	if type(player) ~= "userdata" then return end -- ignore fake players (e.g. pipeworks deployers)
 
-	player:get_meta():set_string("signslib:pos", core.pos_to_string(pos))
-	core.show_formspec(player:get_player_name(), "signs_lib:sign", get_sign_formspec(pos, node.name))
+	local meta = core.get_meta(pos)
+	local draft = {
+		pos = pos,
+		nodename = node.name,
+		text = meta:get_string("text"),
+		style = get_text_style(meta),
+	}
+	local playername = player:get_player_name()
+	drafts[playername] = draft
+	core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(draft))
 end
 
 function signs_lib.destruct_sign(pos)
@@ -820,9 +868,6 @@ function signs_lib.update_sign(pos, fields)
 	if owner ~= "" then
 		ownstr = S("Locked sign, owned by @1\n", owner)
 	end
-
-	-- Fix pasting from Windows: CR instead of LF
-	text = string.gsub(text, "\r\n?", "\n")
 
 	meta:set_string("text", text)
 	meta:set_string("infotext", ownstr..make_infotext(text).." ")
@@ -1354,87 +1399,177 @@ end)
 -- local functions
 --
 
-function get_sign_formspec(pos, nodename)
+local COLORS = "0123456789ABCDEF"
+local LIGHT_COLORS = "[237ABCDEF]"
 
-	local meta = core.get_meta(pos)
-	local txt = meta:get_string("text")
-	local state = meta:get_int("unifont") == 1 and "on" or "off"
+local BOARD_W, BOARD_H = 0.875, 0.625
+local BOARD_TEXT_W, BOARD_TEXT_H = 0.8125, 0.5625
+
+local function render_draft(draft)
+	local text, cut_chars = trim_input(draft.text)
+	local lines = signs_lib.split_lines_and_words(signs_lib.Utf8ToAnsi(text))
+	local texture, info = signs_lib.make_sign_texture(lines, draft.pos, draft.style)
+
+	local warnings = {}
+	if cut_chars > 0 then
+		table.insert(warnings, S("Text is too long. Characters that will be cut: @1", cut_chars))
+	end
+	if info and info.hidden_lines > 0 then
+		table.insert(warnings, S("Lines that won't fit: @1", info.hidden_lines))
+	end
+	if info and info.cut_words then
+		table.insert(warnings, S("Some words are too long for one line."))
+	end
+	return texture, info, warnings
+end
+
+local function get_board_texture(def)
+	local tile = def.tiles and def.tiles[1]
+	if type(tile) == "table" then
+		tile = not tile.animation and tile.name
+	end
+	if not tile or tile == "" or not (def.mesh or ""):find("^signs_lib_standard_") then
+		return
+	end
+	return "[combine:28x20:-2,-6=" .. tile:gsub("[\\^:]", "\\%0") .. "\\^[resize\\:64x32"
+end
+
+local function add_preview(formspec, def, texture, info, x, y, w, h)
+	formspec[#formspec+1] = ("box[%f,%f;%f,%f;#808080ff]"):format(x, y, w, h)
+
+	local text_w, text_h
+	local board = get_board_texture(def)
+	if board then
+		formspec[#formspec+1] = ("image[%f,%f;%f,%f;%s]"):format(x, y, w, h, core.formspec_escape(board))
+		text_w = w * BOARD_TEXT_W / BOARD_W
+		text_h = h * BOARD_TEXT_H / BOARD_H
+	else
+		text_w = math.min(w, h * info.aspect)
+		text_h = text_w / info.aspect
+	end
+	formspec[#formspec+1] = ("image[%f,%f;%f,%f;%s]"):format(
+		x + (w - text_w) / 2, y + (h - text_h) / 2, text_w, text_h, core.formspec_escape(texture))
+end
+
+function get_sign_formspec(draft)
+
+	local def = core.registered_nodes[draft.nodename]
+	local style = draft.style
+	local texture, info, warnings = render_draft(draft)
 
 	local formspec = {
-		"size[6,4]",
-		"background[-0.5,-0.5;7,5;signs_lib_sign_bg.png]",
-		"image[0.1,2.4;7,1;signs_lib_sign_color_palette.png]",
-		"textarea[0.15,-0.2;6.3,2.8;text;;" .. core.formspec_escape(txt) .. "]",
-		"button_exit[3.7,3.4;2,1;ok;" .. S("Write") .. "]",
-		"label[0.3,3.4;"..FS("Unicode font").."]",
-		"image_button[0.6,3.7;1,0.6;signs_lib_switch_" .. state .. ".png;uni_"
-			.. state .. ";;;false;signs_lib_switch_interm.png]",
+		"formspec_version[4]",
+		"size[12.2,9]",
+		"background[0,0;12.2,9;signs_lib_sign_bg.png]",
+		"textarea[0.4,0.8;5.6,4;text;" .. FS("Text") .. ";" .. core.formspec_escape(draft.text) .. "]",
 	}
 
-	if core.registered_nodes[nodename].allow_widefont then
-		state = meta:get_int("widefont") == 1 and "on" or "off"
-		formspec[#formspec+1] = "label[2.1,3.4;"..FS("Wide font").."]"
-		formspec[#formspec+1] = "image_button[2.3,3.7;1,0.6;signs_lib_switch_" .. state .. ".png;wide_"
-				.. state .. ";;;false;signs_lib_switch_interm.png]"
+	if texture then
+		formspec[#formspec+1] = "label[6.2,0.61;" .. FS("Preview") .. "]"
+		add_preview(formspec, def, texture, info, 6.2, 0.8, 5.6, 4)
 	end
+
+	formspec[#formspec+1] = "label[0.4,5.25;" .. FS("Text color") .. "]"
+	local selected = (style.color ~= "" and style.color or tostring(def.default_color or "0")):upper()
+	for i = 1, #COLORS do
+		local c = COLORS:sub(i, i)
+		local x = 0.4 + (i - 1) * 0.72
+		if c == selected then
+			formspec[#formspec+1] = ("box[%f,5.44;0.72,0.72;#ffffffff]"):format(x - 0.06)
+		end
+		formspec[#formspec+1] = ("style[color_%s;textcolor=%s]"):format(c, c:find(LIGHT_COLORS) and "#000000" or "#ffffff")
+		formspec[#formspec+1] = ("image_button[%f,5.5;0.6,0.6;signs_lib_color_16px_%s.png;color_%s;#%s;false;false]")
+			:format(x, c, c, c:lower())
+	end
+	formspec[#formspec+1] = "label[0.4,6.5;"
+		.. FS("Color part of a line: #4red #2green. Use ## for #") .. "]"
+
+	formspec[#formspec+1] = "label[0.4,7.4;" .. FS("Font:") .. "]"
+	formspec[#formspec+1] = ("dropdown[1.5,7.1;2.6,0.6;font;%s,%s;%d;true]")
+		:format(FS("Classic"), FS("Unifont"), style.unifont and 2 or 1)
+	if def.allow_widefont then
+		formspec[#formspec+1] = ("checkbox[0.4,8.25;widefont;%s;%s]")
+			:format(FS("Double-width text"), tostring(style.widefont))
+	end
+
+	for i, warning in ipairs(warnings) do
+		formspec[#formspec+1] = ("label[4.6,%f;%s]"):format(6.6 + i * 0.35,
+			core.formspec_escape(core.colorize("#ffb060", warning)))
+	end
+
+	formspec[#formspec+1] = "button[4.6,7.9;2.3,0.7;preview;" .. FS("Preview") .. "]"
+	formspec[#formspec+1] = "button_exit[7.05,7.9;2.3,0.7;cancel;" .. FS("Cancel") .. "]"
+	formspec[#formspec+1] = "button_exit[9.5,7.9;2.3,0.7;ok;" .. FS("Write") .. "]"
 
 	return table.concat(formspec, "")
 end
 
+local function write_draft(player, draft)
+	local pos = draft.pos
+	local playername = player:get_player_name()
+
+	if core.get_node(pos).name ~= draft.nodename or not signs_lib.can_modify(pos, player) then
+		core.chat_send_player(playername, S("The sign could not be changed."))
+		return
+	end
+
+	log("action", "%s wrote %q to sign at %s",
+		playername,
+		draft.text:gsub("\n", "\\n"),
+		core.pos_to_string(pos)
+	)
+
+	local _, _, warnings = render_draft(draft)
+
+	local meta = core.get_meta(pos)
+	meta:set_int("unifont", draft.style.unifont and 1 or 0)
+	meta:set_int("widefont", draft.style.widefont and 1 or 0)
+	meta:set_string("text_color", draft.style.color)
+	signs_lib.update_sign(pos, {text = draft.text})
+
+	for _, warning in ipairs(warnings) do
+		core.chat_send_player(playername, warning)
+	end
+end
 
 core.register_on_player_receive_fields(function(player, formname, fields)
 
 	if formname ~= "signs_lib:sign" then return end
 
-	local pos_string = player:get_meta():get_string("signslib:pos")
-	local pos = core.string_to_pos(pos_string)
 	local playername = player:get_player_name()
+	local draft = drafts[playername]
+	if not draft then return true end
 
-	if fields.text and fields.ok then
-		log("action", "%s wrote %q to sign at %s",
-			(playername or ""),
-			fields.text:gsub("\n", "\\n"),
-			pos_string
-		)
-		signs_lib.update_sign(pos, fields)
-	elseif fields.wide_on or fields.wide_off or fields.uni_on or fields.uni_off then
-		local node = core.get_node(pos)
-		local meta = core.get_meta(pos)
-		local change_wide
-		local change_uni
+	local def = core.registered_nodes[draft.nodename]
+	local style = draft.style
 
-		if fields.wide_on and meta:get_int("widefont") == 1 then
-			meta:set_int("widefont", 0)
-			change_wide = true
-		elseif fields.wide_off and meta:get_int("widefont") == 0 then
-			meta:set_int("widefont", 1)
-			change_wide = true
-		end
-		if fields.uni_on and meta:get_int("unifont") == 1 then
-			meta:set_int("unifont", 0)
-			change_uni = true
-		elseif fields.uni_off and meta:get_int("unifont") == 0 then
-			meta:set_int("unifont", 1)
-			change_uni = true
-		end
-
-		if change_wide then
-			log("action", "%s flipped the wide-font switch to %q at %s",
-				(playername or ""),
-				(fields.wide_on and "off" or "on"),
-				core.pos_to_string(pos)
-			)
-			signs_lib.update_sign(pos, fields)
-			core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
-		end
-		if change_uni then
-			log("action", "%s flipped the unicode-font switch to %q at %s",
-				(playername or ""),
-				(fields.uni_on and "off" or "on"),
-				core.pos_to_string(pos)
-			)
-			signs_lib.update_sign(pos, fields)
-			core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
+	draft.text = fields.text or draft.text
+	if fields.font then
+		style.unifont = fields.font == "2"
+	end
+	if fields.widefont and def.allow_widefont then
+		style.widefont = fields.widefont == "true"
+	end
+	for i = 1, #COLORS do
+		local c = COLORS:sub(i, i)
+		if fields["color_" .. c] then
+			local is_default = c == tostring(def.default_color or "0"):upper()
+			style.color = is_default and "" or c
 		end
 	end
+
+	if fields.ok then
+		write_draft(player, draft)
+	end
+
+	if fields.ok or fields.quit then
+		drafts[playername] = nil
+	else
+		core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(draft))
+	end
+	return true
+end)
+
+core.register_on_leaveplayer(function(player)
+	drafts[player:get_player_name()] = nil
 end)

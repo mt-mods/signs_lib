@@ -124,7 +124,7 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
 
   * `default_color = "string"`
 
-    Sets the default text color for this sign, in hexadecimal (one digit, lowercase), from the standard Linux/IRC/CGA color palette.  Same as the colors shown in the sign's formspec.
+    Sets the default text color for this sign, in hexadecimal (one digit, lowercase), from the standard Linux/IRC/CGA color palette.  Same as the colors shown in the sign's formspec.  Players can pick another color for each sign, which is stored in the `text_color` meta field.
 
     Default: "0" (black)
 
@@ -201,7 +201,7 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
 
   * `allow_widefont = bool`
 
-    Just what it says on the tin.  If enabled, the formspec will have a little "on/off switch" left of the "Write" button, to select the font width.
+    Just what it says on the tin.  If enabled, the formspec will have a "Double-width text" checkbox.
 
     Default: **nil**
 

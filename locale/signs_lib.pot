@@ -13,44 +13,89 @@ msgstr ""
 msgid "Adds signs with readable text."
 msgstr ""
 
-#: api.lua:822
-#: api.lua:996
+#: api.lua:874
+#: api.lua:1045
 msgid "Locked sign, owned by @1\n"
 msgstr ""
 
-#: api.lua:1303
+#: api.lua:1352
 msgid ""
 "Skims through all currently-loaded sign-bearing mapblocks, clears away any "
 "entities within each sign's node space, and regenerates their text entities, "
 "if any."
 msgstr ""
 
-#: api.lua:1324
+#: api.lua:1373
 msgid "There are no signs in the currently-loaded terrain."
 msgstr ""
 
-#: api.lua:1329
+#: api.lua:1378
 msgid "Found a total of @1 sign nodes across @2 blocks."
 msgstr ""
 
-#: api.lua:1330
+#: api.lua:1379
 msgid "Regenerating sign entities ..."
 msgstr ""
 
-#: api.lua:1342
+#: api.lua:1391
 msgid "Finished."
 msgstr ""
 
-#: api.lua:1369
+#: api.lua:1422
+msgid "Text is too long. Characters that will be cut: @1"
+msgstr ""
+
+#: api.lua:1425
+msgid "Lines that won't fit: @1"
+msgstr ""
+
+#: api.lua:1428
+msgid "Some words are too long for one line."
+msgstr ""
+
+#: api.lua:1473
+msgid "Text"
+msgstr ""
+
+#: api.lua:1477
+#: api.lua:1509
+msgid "Preview"
+msgstr ""
+
+#: api.lua:1481
+msgid "Text color"
+msgstr ""
+
+#: api.lua:1494
+msgid "Color part of a line: #4red #2green. Use ## for #"
+msgstr ""
+
+#: api.lua:1496
+msgid "Font:"
+msgstr ""
+
+#: api.lua:1498
+msgid "Classic"
+msgstr ""
+
+#: api.lua:1498
+msgid "Unifont"
+msgstr ""
+
+#: api.lua:1501
+msgid "Double-width text"
+msgstr ""
+
+#: api.lua:1510
+msgid "Cancel"
+msgstr ""
+
+#: api.lua:1522
+msgid "The sign could not be changed."
+msgstr ""
+
+#: api.lua:1511
 msgid "Write"
-msgstr ""
-
-#: api.lua:1370
-msgid "Unicode font"
-msgstr ""
-
-#: api.lua:1377
-msgid "Wide font"
 msgstr ""
 
 #: standard_signs.lua:7
