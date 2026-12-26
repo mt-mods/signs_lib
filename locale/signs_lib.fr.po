@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Locked sign, owned by @1\n"
+msgstr "Panneau verrouillé, appartient à @1\n"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr ""
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr ""
+
+msgid "Regenerating sign entities ..."
+msgstr ""
+
+msgid "Finished."
+msgstr ""
+
+msgid "Write"
+msgstr ""
+
+msgid "Unicode font"
+msgstr ""
+
+msgid "Wide font"
+msgstr ""
+
+msgid "Wooden Wall Sign"
+msgstr ""
+
+msgid "Steel Wall Sign"
+msgstr ""
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""

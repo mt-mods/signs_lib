@@ -1,0 +1,54 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: cs\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);\n"
+
+msgid "Locked sign, owned by @1\n"
+msgstr "Zamčená cedule, vlastněná @1\n"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+"Projde všechny nyní načtené mapbloky obsahující cedule, odstraní každou "
+"entitu v prostoru nodu každé cedule a regeneruje jejich textové entity, "
+"pokud existují."
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr "V terénu načteném v současnosti nejsou žádné cedule"
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr "Nalezeno celkem @1 nodů cedulí veskrze @2 mapbloky"
+
+msgid "Regenerating sign entities ..."
+msgstr "Regenerace entit cedulí..."
+
+msgid "Finished."
+msgstr "Dokončeno."
+
+msgid "Write"
+msgstr "Napsat"
+
+msgid "Unicode font"
+msgstr "Písmo Unicode"
+
+msgid "Wide font"
+msgstr "Široké písmo"
+
+msgid "Wooden Wall Sign"
+msgstr "Dřevěná nástěnná cedule"
+
+msgid "Steel Wall Sign"
+msgstr "Ocelová nástěnná cedule"
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""

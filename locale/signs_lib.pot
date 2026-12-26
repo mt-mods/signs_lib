@@ -1,0 +1,62 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: signs_lib\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: api.lua:822
+#: api.lua:996
+msgid "Locked sign, owned by @1\n"
+msgstr ""
+
+#: api.lua:1303
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+
+#: api.lua:1324
+msgid "There are no signs in the currently-loaded terrain."
+msgstr ""
+
+#: api.lua:1329
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr ""
+
+#: api.lua:1330
+msgid "Regenerating sign entities ..."
+msgstr ""
+
+#: api.lua:1342
+msgid "Finished."
+msgstr ""
+
+#: api.lua:1369
+msgid "Write"
+msgstr ""
+
+#: api.lua:1370
+msgid "Unicode font"
+msgstr ""
+
+#: api.lua:1377
+msgid "Wide font"
+msgstr ""
+
+#: standard_signs.lua:7
+msgid "Wooden Wall Sign"
+msgstr ""
+
+#: standard_signs.lua:25
+msgid "Steel Wall Sign"
+msgstr ""

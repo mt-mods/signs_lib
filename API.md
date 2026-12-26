@@ -183,7 +183,7 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
       * `signs_lib.standard_yaw` is also available as a yaw preset, if desired.
 
     * a string reading "standard", which tells `signs_lib` to use the standard wood/steel sign model, in wallmounted mode.  Equivalent to the example above.
-    * nothing at all: if omitted, the sign will not have a formspec, basically all text-related settings will be ignored and/or omitted entirely, and no entity will be spawned for this sign, thus the sign will not be writable.  This is the default, and is of course what one would want for any sign that's just an image wrapped around a model, as in most of the signs in [my street signs mod](https://forum.minetest.net/viewtopic.php?t=20866).
+    * nothing at all: if omitted, the sign will not have a formspec, basically all text-related settings will be ignored and/or omitted entirely, and no entity will be spawned for this sign, thus the sign will not be writable.  This is the default, and is of course what one would want for any sign that's just an image wrapped around a model, as in most of the signs in [my street signs mod](https://forum.luanti.org/viewtopic.php?t=20866).
 
     Default:  **nil**
 
@@ -335,7 +335,7 @@ Supplying one or both of the following in the pole/post node's definition will c
 
   * `check_for_pole = function(pos, node, def, pole_pos, pole_node, pole_def)`
 
-    If supplied, this function will be run when the mod is looking for a normal vertical pole/post.  Useful if the target node's orientation and/or shape determine what sides a sign can attach to.  For example, [Pipeworks](https://forum.minetest.net/viewtopic.php?pid=27794) uses this to figure out if a sign can be attached to a tube or pipe, depending on the tube's/pipe's number of junctions, and on its orientation and that of the placed sign.
+    If supplied, this function will be run when the mod is looking for a normal vertical pole/post.  Useful if the target node's orientation and/or shape determine what sides a sign can attach to.  For example, [Pipeworks](https://forum.luanti.org/viewtopic.php?pid=27794) uses this to figure out if a sign can be attached to a tube or pipe, depending on the tube's/pipe's number of junctions, and on its orientation and that of the placed sign.
 
     * `def`: the placed sign's node defintion
     * `pole_pos`: the target node's position
@@ -344,7 +344,7 @@ Supplying one or both of the following in the pole/post node's definition will c
 
     Your code must return **true** if the sign should attach to the target node.
 
-    If desired, this entry may simply be set to `check_for_pole = true` if a sign can always attach to this node regardless of facing direction (for example, [Home Decor](https://forum.minetest.net/viewtopic.php?pid=26061) has a round brass pole/post, which always stands vertical, and [Cottages](https://forum.minetest.net/viewtopic.php?id=5120) has a simple table that's basically a fencepost with a platform on top).
+    If desired, this entry may simply be set to `check_for_pole = true` if a sign can always attach to this node regardless of facing direction (for example, [Home Decor](https://forum.luanti.org/viewtopic.php?pid=26061) has a round brass pole/post, which always stands vertical, and [Cottages](https://forum.luanti.org/viewtopic.php?id=5120) has a simple table that's basically a fencepost with a platform on top).
 
   * `check_for_horiz_pole = function(pos, node, def, pole_pos, pole_node, pole_def)`
 

@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Locked sign, owned by @1\n"
+msgstr "锁定告示牌，所有者：@1\n"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr "遍历所有当前加载的含告示牌地图区块，清除各告示牌节点空间内的实体，并重建其文本实体（若存在）。"
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr "当前加载区域无告示牌。"
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr "在@2个区块中发现共计@1个告示牌方块。"
+
+msgid "Regenerating sign entities ..."
+msgstr "正在重建告示牌实体..."
+
+msgid "Finished."
+msgstr "完成。"
+
+msgid "Write"
+msgstr "书写"
+
+msgid "Unicode font"
+msgstr "Unicode字体"
+
+msgid "Wide font"
+msgstr "宽体字体"
+
+msgid "Wooden Wall Sign"
+msgstr "木质告示牌"
+
+msgid "Steel Wall Sign"
+msgstr "钢质告示牌"
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""

@@ -1,0 +1,54 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Locked sign, owned by @1\n"
+msgstr "Cartel bloqueado, propiedad de @1"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+"Examina todos los bloques de mapas que contienen letreros cargados "
+"actualmente, elimina cualquier entidad dentro del espacio de nodo de cada "
+"cartel y regenera sus entidades de texto, si las hay."
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr "No hay carteles en el terreno actual cargado."
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr "Se han encontrado un total de @1 cartel(es) a traves de @2 bloque(s)."
+
+msgid "Regenerating sign entities ..."
+msgstr "Regenerando entidades de los carteles..."
+
+msgid "Finished."
+msgstr "Terminado"
+
+msgid "Write"
+msgstr "Escribir"
+
+msgid "Unicode font"
+msgstr "Fuente unicode"
+
+msgid "Wide font"
+msgstr "Fuente ancha"
+
+msgid "Wooden Wall Sign"
+msgstr "Cartel de Madera"
+
+msgid "Steel Wall Sign"
+msgstr "Cartel de Acero"
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""

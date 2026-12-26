@@ -1,0 +1,53 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: uk\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Signs Lib"
+msgstr "Таблички Lib"
+
+msgid "Adds signs with readable text."
+msgstr "Додає таблички з читабельним текстом."
+
+msgid "Locked sign, owned by @1\n"
+msgstr "Захищена табличка (власник @1\n)"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+"Перевіряє всі завантажені блоки з табличками, очищає їхній простір від "
+"об'єктів і відновлює текст, якщо потрібно."
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr "Не знайдено табличок на поточній провантаженій території."
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr "Загалом знайдено @1 табличок в @2 блоках."
+
+msgid "Regenerating sign entities ..."
+msgstr "Регенерація сутностей табличок..."
+
+msgid "Finished."
+msgstr "Завершено."
+
+msgid "Write"
+msgstr "Записати"
+
+msgid "Unicode font"
+msgstr "Юнікод"
+
+msgid "Wide font"
+msgstr "Широкий"
+
+msgid "Wooden Wall Sign"
+msgstr "Дерев'яна табличка"
+
+msgid "Steel Wall Sign"
+msgstr "Сталева табличка"
+

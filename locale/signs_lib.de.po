@@ -1,0 +1,54 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Locked sign, owned by @1\n"
+msgstr "Abgeschlossenes Schild, gehört @1\n"
+
+msgid ""
+"Skims through all currently-loaded sign-bearing mapblocks, clears away any "
+"entities within each sign's node space, and regenerates their text entities, "
+"if any."
+msgstr ""
+"Iteriert durch alle derzeit geladenen Kartenblöcke, die Schilder enthalten, "
+"löscht alle Entities innerhalb des Node-Raums eines jeden Schildes und "
+"erzeugt ihre Text-Entities, falls vorhanden, neu."
+
+msgid "There are no signs in the currently-loaded terrain."
+msgstr "Im derzeit geladenen Gelände befinden sich keine Schilder."
+
+msgid "Found a total of @1 sign nodes across @2 blocks."
+msgstr "Insgesamt wurden @1 Schild-Nodes über @2 Kartenblöcke gefunden."
+
+msgid "Regenerating sign entities ..."
+msgstr "Schild-Entities werden neu erzeugt ..."
+
+msgid "Finished."
+msgstr "Fertig."
+
+msgid "Write"
+msgstr "Schreiben"
+
+msgid "Unicode font"
+msgstr "Unicode-Schrift"
+
+msgid "Wide font"
+msgstr "Weite Schrift"
+
+msgid "Wooden Wall Sign"
+msgstr "Holzwandschild"
+
+msgid "Steel Wall Sign"
+msgstr "Stahlwandschild"
+
+#: mod.conf
+msgid "Adds signs with readable text."
+msgstr ""
+
+#: mod.conf
+msgid "Signs Lib"
+msgstr ""

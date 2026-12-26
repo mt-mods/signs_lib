@@ -1,11 +1,13 @@
 -- signs_lib api, backported from street_signs
 
 local S = signs_lib.S
-local FS = function(...) return minetest.formspec_escape(S(...)) end
-local has_default_mod = minetest.get_modpath("default")
+local FS = function(...)
+	return core.formspec_escape(S(...))
+end
+local has_default_mod = core.get_modpath("default")
 
 local function log(level, messagefmt, ...)
-	minetest.log(level, "[signs_lib] " .. messagefmt:format(...))
+	core.log(level, "[signs_lib] " .. messagefmt:format(...))
 end
 
 local function get_sign_formspec() end
@@ -27,14 +29,14 @@ signs_lib.standard_xoffs = 4
 signs_lib.standard_yoffs = 0
 signs_lib.standard_cpl = 35
 
-signs_lib.standard_wood_groups = table.copy(has_default_mod and minetest.registered_items["default:sign_wall_wood"].groups or {})
+signs_lib.standard_wood_groups = table.copy(has_default_mod and core.registered_items["default:sign_wall_wood"].groups or {})
 signs_lib.standard_wood_groups.attached_node = nil
 
-signs_lib.standard_steel_groups = table.copy(has_default_mod and minetest.registered_items["default:sign_wall_steel"].groups or {})
+signs_lib.standard_steel_groups = table.copy(has_default_mod and core.registered_items["default:sign_wall_steel"].groups or {})
 signs_lib.standard_steel_groups.attached_node = nil
 
-signs_lib.standard_wood_sign_sounds  = table.copy(has_default_mod and minetest.registered_items["default:sign_wall_wood"].sounds or {})
-signs_lib.standard_steel_sign_sounds = table.copy(has_default_mod and minetest.registered_items["default:sign_wall_steel"].sounds or {})
+signs_lib.standard_wood_sign_sounds  = table.copy(has_default_mod and core.registered_items["default:sign_wall_wood"].sounds or {})
+signs_lib.standard_steel_sign_sounds = table.copy(has_default_mod and core.registered_items["default:sign_wall_steel"].sounds or {})
 
 signs_lib.default_text_scale = {x=10, y=10}
 
@@ -165,7 +167,7 @@ local ctexcache_wide = {}
 
 -- entity handling
 
-minetest.register_entity("signs_lib:text", {
+core.register_entity("signs_lib:text", {
 	initial_properties = {
 		collisionbox = { 0, 0, 0, 0, 0, 0 },
 		visual = "mesh",
@@ -175,18 +177,18 @@ minetest.register_entity("signs_lib:text", {
 		backface_culling = false,
 	},
 	on_activate = function(self)
-		local node = minetest.get_node(self.object:get_pos())
-		if minetest.get_item_group(node.name, "sign") == 0 then
+		local node = core.get_node(self.object:get_pos())
+		if core.get_item_group(node.name, "sign") == 0 then
 			self.object:remove()
 		end
 	end,
-	on_blast = function(self, damage)
+	on_blast = function(_self, _damage)
 		return false, false, {}
 	end,
 })
 
 function signs_lib.delete_objects(pos)
-	local objects = minetest.get_objects_inside_radius(pos, 0.5)
+	local objects = core.get_objects_inside_radius(pos, 0.5)
 	for _, v in ipairs(objects) do
 		if v then
 			local e = v:get_luaentity()
@@ -198,12 +200,12 @@ function signs_lib.delete_objects(pos)
 end
 
 function signs_lib.spawn_entity(pos, texture, glow)
-	local node = minetest.get_node(pos)
-	local def = minetest.registered_items[node.name]
+	local node = core.get_node(pos)
+	local def = core.registered_items[node.name]
 	if not def or not def.entity_info then return end
 
 	local text_scale = (node and node.text_scale) or signs_lib.default_text_scale
-	local objects = minetest.get_objects_inside_radius(pos, 0.5)
+	local objects = core.get_objects_inside_radius(pos, 0.5)
 	local obj
 
 	if #objects > 0 then
@@ -218,7 +220,7 @@ function signs_lib.spawn_entity(pos, texture, glow)
 	end
 
 	if not obj then
-		obj = minetest.add_entity(pos, "signs_lib:text")
+		obj = core.add_entity(pos, "signs_lib:text")
 	end
 
 	local yaw = def.entity_info.yaw[node.param2 + 1]
@@ -288,7 +290,7 @@ function signs_lib.handle_rotation(pos, node, user, mode)
 	end
 	local newparam2
 	local tpos = pos
-	local def = minetest.registered_items[node.name]
+	local def = core.registered_items[node.name]
 
 	if string.match(node.name, "_onpole") then
 		if not string.match(node.name, "_horiz") then
@@ -321,20 +323,20 @@ function signs_lib.handle_rotation(pos, node, user, mode)
 				z = pos.z + t[node.param2][2]
 			}
 		end
-		local node2 = minetest.get_node(tpos)
-		local def2 = minetest.registered_items[node2.name]
+		local node2 = core.get_node(tpos)
+		local def2 = core.registered_items[node2.name]
 		if not def2 or not def2.buildable_to then return true end -- undefined, or not buildable_to.
 
-		minetest.set_node(tpos, {name = node.name, param2 = newparam2})
-		minetest.get_meta(tpos):from_table(minetest.get_meta(pos):to_table())
-		minetest.remove_node(pos)
+		core.set_node(tpos, {name = node.name, param2 = newparam2})
+		core.get_meta(tpos):from_table(core.get_meta(pos):to_table())
+		core.remove_node(pos)
 		signs_lib.delete_objects(pos)
 	elseif string.match(node.name, "_hanging") or string.match(node.name, "yard") then
-		minetest.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir_simple[node.param2] or 0 })
-	elseif minetest.registered_items[node.name].paramtype2 == "wallmounted" then
-		minetest.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_walldir[node.param2] or 0 })
+		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir_simple[node.param2] or 0 })
+	elseif core.registered_items[node.name].paramtype2 == "wallmounted" then
+		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_walldir[node.param2] or 0 })
 	else
-		minetest.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir[node.param2] or 0 })
+		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir[node.param2] or 0 })
 	end
 
 	signs_lib.update_sign(tpos)
@@ -343,7 +345,7 @@ end
 
 -- infinite stacks
 
-if not minetest.settings:get_bool("creative_mode") then
+if not core.settings:get_bool("creative_mode") then
 	signs_lib.expect_infinite_stacks = false
 else
 	signs_lib.expect_infinite_stacks = true
@@ -372,7 +374,7 @@ local function file_exists(name, return_handle, mode)
 	mode = mode or "r";
 	local f = io.open(name, mode)
 	if f ~= nil then
-		if (return_handle) then
+		if return_handle then
 			return f
 		end
 		io.close(f)
@@ -388,7 +390,7 @@ end
 function signs_lib.read_image_size(filename)
 	local f = file_exists(filename, true, "rb")
 	-- file might not exist (don't crash the game)
-	if (not f) then
+	if not f then
 		return 0, 0
 	end
 	f:seek("set", 0x0)
@@ -517,14 +519,14 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 	local font_name = "signs_lib_font_"..font_size.."px"
 
 	local words = { }
-	local node = minetest.get_node(pos)
-	local def = minetest.registered_items[node.name]
+	local node = core.get_node(pos)
+	local def = core.registered_items[node.name]
 	local default_color = def.default_color or 0
 
 	local cur_color = tonumber(default_color, 16)
 
 	-- We check which chars are available here.
-	for word_i, word in ipairs(line) do
+	for _, word in ipairs(line) do
 		local chars = { }
 		local ch_offs = 0
 		local word_l = #word
@@ -535,7 +537,9 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 			local c = word:sub(i, i)
 			local c2 = word:sub(i+1, i+1)
 
-			if escape > 0 then escape = escape - 1 end
+			if escape > 0 then
+				escape = escape - 1
+			end
 			if c == "^" and escape == 0 and c2:find("[1-8a-h]") then
 				c = string.char(tonumber(c2,18)+0x80)
 				i = i + 1
@@ -652,7 +656,7 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 
 	cur_color = nil
 
-	for word_i, word in ipairs(words) do
+	for _, word in ipairs(words) do
 		local xoffs = (xpos - start_xpos)
 		if (xoffs > 0) and ((xoffs + word.w) > end_xpos) then
 			table.insert(texture, fill_line(xpos, ypos, end_xpos, "n", font_size, colorbgw))
@@ -662,7 +666,7 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 			if lineno >= def.number_of_lines then break end
 			table.insert(texture, fill_line(xpos, ypos, end_xpos, cur_color, font_size, colorbgw))
 		end
-		for ch_i, ch in ipairs(word.chars) do
+		for _, ch in ipairs(word.chars) do
 			if xpos + ch.off + ch.w > end_xpos then
 				table.insert(texture, fill_line(xpos + ch.off, ypos, end_xpos, "n", font_size, colorbgw))
 				break
@@ -686,10 +690,10 @@ local function make_line_texture(line, lineno, pos, line_width, line_height, cwi
 end
 
 function signs_lib.make_sign_texture(lines, pos)
-	local node = minetest.get_node(pos)
-	local meta = minetest.get_meta(pos)
+	local node = core.get_node(pos)
+	local meta = core.get_meta(pos)
 
-	local def = minetest.registered_items[node.name]
+	local def = core.registered_items[node.name]
 	if not def or not def.entity_info then return end
 
 	local font_size
@@ -739,28 +743,28 @@ function signs_lib.split_lines_and_words(text)
 	return lines
 end
 
-function signs_lib.rightclick_sign(pos, node, player, itemstack, pointed_thing)
+function signs_lib.rightclick_sign(pos, node, player, _itemstack, _pointed_thing)
 
 	if not player or not signs_lib.can_modify(pos, player) then return end
 	if not player.get_meta then return end
 
-	player:get_meta():set_string("signslib:pos", minetest.pos_to_string(pos))
-	minetest.show_formspec(player:get_player_name(), "signs_lib:sign", get_sign_formspec(pos, node.name))
+	player:get_meta():set_string("signslib:pos", core.pos_to_string(pos))
+	core.show_formspec(player:get_player_name(), "signs_lib:sign", get_sign_formspec(pos, node.name))
 end
 
 function signs_lib.destruct_sign(pos)
 	signs_lib.delete_objects(pos)
 end
 
-function signs_lib.blast_sign(pos, intensity)
+function signs_lib.blast_sign(pos, _intensity)
 	if signs_lib.can_modify(pos, "") then
-		local node = minetest.get_node(pos)
-		local drops = minetest.get_node_drops(node, "tnt:blast")
-		local glow = tonumber(minetest.get_meta(pos):get_string("glow"))
+		local node = core.get_node(pos)
+		local drops = core.get_node_drops(node, "tnt:blast")
+		local glow = tonumber(core.get_meta(pos):get_string("glow"))
 		if glow and glow > 0 then
 			drops[#drops + 1] = signs_lib.glow_item .. " " .. glow
 		end
-		minetest.remove_node(pos)
+		core.remove_node(pos)
 		return drops
 	end
 end
@@ -777,14 +781,14 @@ local function make_infotext(text)
 	return table.concat(lines2, "\n")
 end
 
-function signs_lib.glow(pos, node, puncher)
+function signs_lib.glow(pos, _node, puncher)
 	local name = puncher:get_player_name()
-	if minetest.is_protected(pos, name) then
+	if core.is_protected(pos, name) then
 		return
 	end
 	local tool = puncher:get_wielded_item()
 	if tool:get_name() == signs_lib.glow_item then
-		local meta = minetest.get_meta(pos)
+		local meta = core.get_meta(pos)
 		local glow = tonumber(meta:get_string("glow"))
 		if not glow then
 			glow = 1
@@ -793,7 +797,7 @@ function signs_lib.glow(pos, node, puncher)
 		else
 			return -- already at brightest level
 		end
-		if not minetest.is_creative_enabled(name) then
+		if not core.is_creative_enabled(name) then
 			tool:take_item()
 			puncher:set_wielded_item(tool)
 		end
@@ -802,7 +806,7 @@ function signs_lib.glow(pos, node, puncher)
 end
 
 function signs_lib.update_sign(pos, fields)
-	local meta = minetest.get_meta(pos)
+	local meta = core.get_meta(pos)
 
 	-- legacy udpate
 	if meta:get_string("formspec") ~= "" then
@@ -814,7 +818,9 @@ function signs_lib.update_sign(pos, fields)
 
 	local owner = meta:get_string("owner")
 	local ownstr = ""
-	if owner ~= "" then ownstr = S("Locked sign, owned by @1\n", owner) end
+	if owner ~= "" then
+		ownstr = S("Locked sign, owned by @1\n", owner)
+	end
 
 	-- Fix pasting from Windows: CR instead of LF
 	text = string.gsub(text, "\r\n?", "\n")
@@ -827,7 +833,7 @@ function signs_lib.update_sign(pos, fields)
 end
 
 function signs_lib.can_modify(pos, player)
-	local meta = minetest.get_meta(pos)
+	local meta = core.get_meta(pos)
 	local owner = meta:get_string("owner")
 	local playername
 	if type(player) == "userdata" then
@@ -840,25 +846,25 @@ function signs_lib.can_modify(pos, player)
 		playername = ""
 	end
 
-	if minetest.is_protected(pos, playername) then
-		minetest.record_protection_violation(pos, playername)
+	if core.is_protected(pos, playername) then
+		core.record_protection_violation(pos, playername)
 		return false
 	end
 
 	if owner == ""
 	  or playername == owner
-	  or minetest.get_player_privs(playername)[signs_lib.edit_priv]
-	  or (playername == minetest.settings:get("name")) then
+	  or core.get_player_privs(playername)[signs_lib.edit_priv]
+	  or (playername == core.settings:get("name")) then
 		return true
 	end
-	minetest.record_protection_violation(pos, playername)
+	core.record_protection_violation(pos, playername)
 	return false
 end
 
 -- make selection boxes
 -- sizex/sizey specified in inches because that's what MUTCD uses.
 
-function signs_lib.make_selection_boxes(sizex, sizey, foo, xoffs, yoffs, zoffs, is_facedir)
+function signs_lib.make_selection_boxes(sizex, sizey, _foo, xoffs, yoffs, zoffs, is_facedir)
 
 	local tx = (sizex * 0.0254 ) / 2
 	local ty = (sizey * 0.0254 ) / 2
@@ -882,9 +888,9 @@ function signs_lib.make_selection_boxes(sizex, sizey, foo, xoffs, yoffs, zoffs, 
 end
 
 function signs_lib.check_for_pole(pos, pointed_thing)
-	local ppos = minetest.get_pointed_thing_position(pointed_thing)
-	local pnode = minetest.get_node(ppos)
-	local pdef = minetest.registered_items[pnode.name]
+	local ppos = core.get_pointed_thing_position(pointed_thing)
+	local pnode = core.get_node(ppos)
+	local pdef = core.registered_items[pnode.name]
 
 	if not pdef then return end
 
@@ -893,8 +899,8 @@ function signs_lib.check_for_pole(pos, pointed_thing)
 	end
 
 	if type(pdef.check_for_pole) == "function" then
-		local node = minetest.get_node(pos)
-		local def = minetest.registered_items[node.name]
+		local node = core.get_node(pos)
+		local def = core.registered_items[node.name]
 		return pdef.check_for_pole(pos, node, def, ppos, pnode, pdef)
 	elseif pdef.check_for_pole
 	  or pdef.drawtype == "fencelike"
@@ -905,9 +911,9 @@ function signs_lib.check_for_pole(pos, pointed_thing)
 end
 
 function signs_lib.check_for_horizontal_pole(pos, pointed_thing)
-	local ppos = minetest.get_pointed_thing_position(pointed_thing)
-	local pnode = minetest.get_node(ppos)
-	local pdef = minetest.registered_items[pnode.name]
+	local ppos = core.get_pointed_thing_position(pointed_thing)
+	local pnode = core.get_node(ppos)
+	local pdef = core.registered_items[pnode.name]
 
 	if not pdef then return end
 
@@ -916,8 +922,8 @@ function signs_lib.check_for_horizontal_pole(pos, pointed_thing)
 	end
 
 	if type(pdef.check_for_horiz_pole) == "function" then
-		local node = minetest.get_node(pos)
-		local def = minetest.registered_items[node.name]
+		local node = core.get_node(pos)
+		local def = core.registered_items[node.name]
 		return pdef.check_for_horiz_pole(pos, node, def, ppos, pnode, pdef)
 	end
 end
@@ -952,40 +958,40 @@ function signs_lib.after_place_node(pos, placer, itemstack, pointed_thing, locke
 	no_wall_name = string.gsub(no_wall_name, "_onpole_horiz", "")
 	no_wall_name = string.gsub(no_wall_name, "_onpole", "")
 
-	local def = minetest.registered_items[signname]
+	local def = core.registered_items[signname]
 
 	if def.allow_onpole and signs_lib.check_for_pole(pos, pointed_thing) and not controls.sneak then
 		local newparam2
-		local lookdir = minetest.yaw_to_dir(placer:get_look_horizontal())
+		local lookdir = core.yaw_to_dir(placer:get_look_horizontal())
 		if def.paramtype2 == "wallmounted" then
-			newparam2 = minetest.dir_to_wallmounted(lookdir)
+			newparam2 = core.dir_to_wallmounted(lookdir)
 		else
-			newparam2 = minetest.dir_to_facedir(lookdir)
+			newparam2 = core.dir_to_facedir(lookdir)
 		end
-		minetest.swap_node(pos, {name = no_wall_name.."_onpole", param2 = newparam2})
+		core.swap_node(pos, {name = no_wall_name.."_onpole", param2 = newparam2})
 	elseif def.allow_onpole_horizontal and signs_lib.check_for_horizontal_pole(pos, pointed_thing) and not controls.sneak then
 		local newparam2
-		local lookdir = minetest.yaw_to_dir(placer:get_look_horizontal())
+		local lookdir = core.yaw_to_dir(placer:get_look_horizontal())
 		if def.paramtype2 == "wallmounted" then
-			newparam2 = minetest.dir_to_wallmounted(lookdir)
+			newparam2 = core.dir_to_wallmounted(lookdir)
 		else
-			newparam2 = minetest.dir_to_facedir(lookdir)
+			newparam2 = core.dir_to_facedir(lookdir)
 		end
-		minetest.swap_node(pos, {name = no_wall_name.."_onpole_horiz", param2 = newparam2})
+		core.swap_node(pos, {name = no_wall_name.."_onpole_horiz", param2 = newparam2})
 	elseif def.allow_hanging and signs_lib.check_for_ceiling(pointed_thing) and not controls.sneak then
-		local newparam2 = minetest.dir_to_facedir(placer:get_look_dir())
-		minetest.swap_node(pos, {name = no_wall_name.."_hanging", param2 = newparam2})
+		local newparam2 = core.dir_to_facedir(placer:get_look_dir())
+		core.swap_node(pos, {name = no_wall_name.."_hanging", param2 = newparam2})
 	elseif def.allow_yard and signs_lib.check_for_floor(pointed_thing) and not controls.sneak then
-		local newparam2 = minetest.dir_to_facedir(placer:get_look_dir())
-		minetest.swap_node(pos, {name = no_wall_name.."_yard", param2 = newparam2})
+		local newparam2 = core.dir_to_facedir(placer:get_look_dir())
+		core.swap_node(pos, {name = no_wall_name.."_yard", param2 = newparam2})
 	elseif def.paramtype2 == "facedir" and signs_lib.check_for_ceiling(pointed_thing) then
-		minetest.swap_node(pos, {name = signname, param2 = 6})
+		core.swap_node(pos, {name = signname, param2 = 6})
 	elseif def.paramtype2 == "facedir" and signs_lib.check_for_floor(pointed_thing) then
-		minetest.swap_node(pos, {name = signname, param2 = 4})
+		core.swap_node(pos, {name = signname, param2 = 4})
 	end
 
 	if locked then
-		local meta = minetest.get_meta(pos)
+		local meta = core.get_meta(pos)
 		meta:set_string("owner", playername)
 		meta:set_string("infotext", S("Locked sign, owned by @1\n", playername))
 	end
@@ -995,20 +1001,20 @@ function signs_lib.register_fence_with_sign()
 	log("warning", "Attempt to call no longer used function signs_lib.register_fence_with_sign()")
 end
 
-local use_glow = function(pos, node, puncher, pointed_thing)
+local use_glow = function(pos, node, puncher, _pointed_thing)
 	if puncher then -- if e.g. a machine tries to punch; only a real person should change the lighting
 		signs_lib.glow(pos, node, puncher)
 	end
 	return signs_lib.update_sign(pos)
 end
 
-local glow_drops = function(pos, oldnode, oldmetadata, digger)
-	if digger and minetest.is_creative_enabled(digger:get_player_name()) then
+local glow_drops = function(pos, _oldnode, oldmetadata, digger)
+	if digger and core.is_creative_enabled(digger:get_player_name()) then
 		return
 	end
 	local glow = oldmetadata and oldmetadata.fields and oldmetadata.fields.glow
 	if glow then
-		minetest.add_item(pos, ItemStack(signs_lib.glow_item .. " " .. glow))
+		core.add_item(pos, ItemStack(signs_lib.glow_item .. " " .. glow))
 	end
 end
 
@@ -1087,7 +1093,7 @@ function signs_lib.register_sign(name, raw_def)
 	def.tiles[5] = "signs_lib_blank.png"
 	def.tiles[6] = "signs_lib_blank.png"
 
-	minetest.register_node(":"..name, def)
+	core.register_node(":"..name, def)
 	table.insert(signs_lib.lbm_restore_nodes, name)
 
 	local no_wall_name = string.gsub(name, "_wall", "")
@@ -1135,7 +1141,7 @@ function signs_lib.register_sign(name, raw_def)
 		othermounts_def.tiles[5] = "signs_lib_blank.png"
 		othermounts_def.tiles[6] = "signs_lib_blank.png"
 
-		minetest.register_node(":"..no_wall_name.."_onpole", othermounts_def)
+		core.register_node(":"..no_wall_name.."_onpole", othermounts_def)
 		table.insert(signs_lib.lbm_restore_nodes, no_wall_name.."_onpole")
 	end
 
@@ -1147,7 +1153,7 @@ function signs_lib.register_sign(name, raw_def)
 		onpole_horiz_def.tiles[5] = "signs_lib_blank.png"
 		onpole_horiz_def.tiles[6] = "signs_lib_blank.png"
 
-		minetest.register_node(":"..no_wall_name.."_onpole_horiz", onpole_horiz_def)
+		core.register_node(":"..no_wall_name.."_onpole_horiz", onpole_horiz_def)
 		table.insert(signs_lib.lbm_restore_nodes, no_wall_name.."_onpole_horiz")
 	end
 
@@ -1174,7 +1180,7 @@ function signs_lib.register_sign(name, raw_def)
 			hanging_def.entity_info.yaw = signs_lib.standard_yaw
 		end
 
-		minetest.register_node(":"..no_wall_name.."_hanging", hanging_def)
+		core.register_node(":"..no_wall_name.."_hanging", hanging_def)
 		table.insert(signs_lib.lbm_restore_nodes, no_wall_name.."_hanging")
 	end
 
@@ -1201,7 +1207,7 @@ function signs_lib.register_sign(name, raw_def)
 			ydef.entity_info.yaw = signs_lib.standard_yaw
 		end
 
-		minetest.register_node(":"..no_wall_name.."_yard", ydef)
+		core.register_node(":"..no_wall_name.."_yard", ydef)
 		table.insert(signs_lib.lbm_restore_nodes, no_wall_name.."_yard")
 	end
 
@@ -1216,7 +1222,7 @@ end
 -- restore signs' text after /clearobjects and the like, the next time
 -- a block is reloaded by the server.
 
-minetest.register_lbm({
+core.register_lbm({
 	nodenames = signs_lib.lbm_restore_nodes,
 	name = "signs_lib:restore_sign_text",
 	label = "Restore sign text",
@@ -1228,7 +1234,7 @@ minetest.register_lbm({
 
 -- Convert old signs on fenceposts into signs on.. um.. fence posts :P
 
-minetest.register_lbm({
+core.register_lbm({
 	nodenames = signs_lib.old_fenceposts_with_signs,
 	name = "signs_lib:fix_fencepost_signs",
 	label = "Change single-node signs on fences into normal",
@@ -1242,17 +1248,17 @@ minetest.register_lbm({
 			z = pos.z + signs_lib.fdir_to_back[fdir+1][2]
 		}
 
-		if minetest.get_node(signpos).name == "air" then
-			local new_wmdir = minetest.dir_to_wallmounted(minetest.facedir_to_dir(fdir))
+		if core.get_node(signpos).name == "air" then
+			local new_wmdir = core.dir_to_wallmounted(core.facedir_to_dir(fdir))
 			local oldfence =  signs_lib.old_fenceposts[node.name]
 			local newsign =   signs_lib.old_fenceposts_replacement_signs[node.name]
 
 			signs_lib.delete_objects(pos)
 
-			local oldmeta = minetest.get_meta(pos):to_table()
-			minetest.set_node(pos, {name = oldfence})
-			minetest.set_node(signpos, { name = newsign, param2 = new_wmdir })
-			local newmeta = minetest.get_meta(signpos)
+			local oldmeta = core.get_meta(pos):to_table()
+			core.set_node(pos, {name = oldfence})
+			core.set_node(signpos, { name = newsign, param2 = new_wmdir })
+			local newmeta = core.get_meta(signpos)
 			newmeta:from_table(oldmeta)
 			signs_lib.update_sign(signpos)
 		end
@@ -1261,29 +1267,29 @@ minetest.register_lbm({
 
 -- Convert widefont sign nodes to use one base node with meta flag to select wide mode
 
-minetest.register_lbm({
+core.register_lbm({
 	nodenames = signs_lib.old_widefont_signs,
 	name = "signs_lib:convert_widefont_signs",
 	label = "Convert widefont sign nodes",
 	run_at_every_load = false,
 	action = function(pos, node)
 		local basename = string.gsub(node.name, "_widefont", "")
-		minetest.swap_node(pos, {name = basename, param2 = node.param2})
-		local meta = minetest.get_meta(pos)
+		core.swap_node(pos, {name = basename, param2 = node.param2})
+		local meta = core.get_meta(pos)
 		meta:set_int("widefont", 1)
 		signs_lib.update_sign(pos)
 	end
 })
 
 -- Maintain a list of currently-loaded blocks
-minetest.register_lbm({
+core.register_lbm({
 	nodenames = {"group:sign"},
 	name = "signs_lib:update_block_list",
 	label = "Update list of loaded blocks, log only those with signs",
 	run_at_every_load = true,
-	action = function(pos, node)
+	action = function(pos, _node)
 		-- yeah, yeah... I know I'm hashing a block pos, but it's still just a set of coords
-		local hash = minetest.hash_node_position(vector.floor(vector.divide(pos, minetest.MAP_BLOCKSIZE)))
+		local hash = core.hash_node_position(vector.floor(vector.divide(pos, core.MAP_BLOCKSIZE)))
 		if not signs_lib.block_list[hash] then
 			signs_lib.block_list[hash] = true
 			signs_lib.totalblocks = signs_lib.totalblocks + 1
@@ -1291,19 +1297,19 @@ minetest.register_lbm({
 	end
 })
 
-minetest.register_chatcommand("regen_signs", {
+core.register_chatcommand("regen_signs", {
 	params = "",
 	privs = {server = true},
 	description = S("Skims through all currently-loaded sign-bearing mapblocks, clears away any entities within each sign's node space, and regenerates their text entities, if any."),
-	func = function(player_name, params)
+	func = function(player_name, _params)
 		local allsigns = {}
 		local totalsigns = 0
 		for b in pairs(signs_lib.block_list) do
-			local blockpos = minetest.get_position_from_hash(b)
-			local pos1 = vector.multiply(blockpos, minetest.MAP_BLOCKSIZE)
-			local pos2 = vector.add(pos1, minetest.MAP_BLOCKSIZE - 1)
-			if minetest.get_node_or_nil(vector.add(pos1, minetest.MAP_BLOCKSIZE/2)) then
-				local signs_in_block = minetest.find_nodes_in_area(pos1, pos2, {"group:sign"})
+			local blockpos = core.get_position_from_hash(b)
+			local pos1 = vector.multiply(blockpos, core.MAP_BLOCKSIZE)
+			local pos2 = vector.add(pos1, core.MAP_BLOCKSIZE - 1)
+			if core.get_node_or_nil(vector.add(pos1, core.MAP_BLOCKSIZE/2)) then
+				local signs_in_block = core.find_nodes_in_area(pos1, pos2, {"group:sign"})
 				allsigns[#allsigns + 1] = signs_in_block
 				totalsigns = totalsigns + #signs_in_block
 			else
@@ -1311,33 +1317,35 @@ minetest.register_chatcommand("regen_signs", {
 				signs_lib.totalblocks = signs_lib.totalblocks - 1
 			end
 		end
-		if signs_lib.totalblocks < 0 then signs_lib.totalblocks = 0 end
+		if signs_lib.totalblocks < 0 then
+			signs_lib.totalblocks = 0
+		end
 		if totalsigns == 0 then
-			minetest.chat_send_player(player_name, S("There are no signs in the currently-loaded terrain."))
+			core.chat_send_player(player_name, S("There are no signs in the currently-loaded terrain."))
 			signs_lib.block_list = {}
 			return
 		end
 
-		minetest.chat_send_player(player_name, S("Found a total of @1 sign nodes across @2 blocks.", totalsigns, signs_lib.totalblocks))
-		minetest.chat_send_player(player_name, S("Regenerating sign entities ..."))
+		core.chat_send_player(player_name, S("Found a total of @1 sign nodes across @2 blocks.", totalsigns, signs_lib.totalblocks))
+		core.chat_send_player(player_name, S("Regenerating sign entities ..."))
 
 		for _, b in pairs(allsigns) do
 			for _, pos in ipairs(b) do
 				signs_lib.delete_objects(pos)
-				local node = minetest.get_node(pos)
-				local def = minetest.registered_items[node.name]
+				local node = core.get_node(pos)
+				local def = core.registered_items[node.name]
 				if def and def.entity_info then
 					signs_lib.update_sign(pos)
 				end
 			end
 		end
-		minetest.chat_send_player(player_name, S("Finished."))
+		core.chat_send_player(player_name, S("Finished."))
 	end
 })
 
-minetest.register_on_mods_loaded(function()
-	if not minetest.registered_privileges[signs_lib.edit_priv] then
-		minetest.register_privilege("signslib_edit", {})
+core.register_on_mods_loaded(function()
+	if not core.registered_privileges[signs_lib.edit_priv] then
+		core.register_privilege("signslib_edit", {})
 	end
 end)
 
@@ -1349,7 +1357,7 @@ end)
 
 function get_sign_formspec(pos, nodename)
 
-	local meta = minetest.get_meta(pos)
+	local meta = core.get_meta(pos)
 	local txt = meta:get_string("text")
 	local state = meta:get_int("unifont") == 1 and "on" or "off"
 
@@ -1357,14 +1365,14 @@ function get_sign_formspec(pos, nodename)
 		"size[6,4]",
 		"background[-0.5,-0.5;7,5;signs_lib_sign_bg.png]",
 		"image[0.1,2.4;7,1;signs_lib_sign_color_palette.png]",
-		"textarea[0.15,-0.2;6.3,2.8;text;;" .. minetest.formspec_escape(txt) .. "]",
+		"textarea[0.15,-0.2;6.3,2.8;text;;" .. core.formspec_escape(txt) .. "]",
 		"button_exit[3.7,3.4;2,1;ok;" .. S("Write") .. "]",
 		"label[0.3,3.4;"..FS("Unicode font").."]",
 		"image_button[0.6,3.7;1,0.6;signs_lib_switch_" .. state .. ".png;uni_"
 			.. state .. ";;;false;signs_lib_switch_interm.png]",
 	}
 
-	if minetest.registered_nodes[nodename].allow_widefont then
+	if core.registered_nodes[nodename].allow_widefont then
 		state = meta:get_int("widefont") == 1 and "on" or "off"
 		formspec[#formspec+1] = "label[2.1,3.4;"..FS("Wide font").."]"
 		formspec[#formspec+1] = "image_button[2.3,3.7;1,0.6;signs_lib_switch_" .. state .. ".png;wide_"
@@ -1375,12 +1383,12 @@ function get_sign_formspec(pos, nodename)
 end
 
 
-minetest.register_on_player_receive_fields(function(player, formname, fields)
+core.register_on_player_receive_fields(function(player, formname, fields)
 
 	if formname ~= "signs_lib:sign" then return end
 
 	local pos_string = player:get_meta():get_string("signslib:pos")
-	local pos = minetest.string_to_pos(pos_string)
+	local pos = core.string_to_pos(pos_string)
 	local playername = player:get_player_name()
 
 	if fields.text and fields.ok then
@@ -1391,8 +1399,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		)
 		signs_lib.update_sign(pos, fields)
 	elseif fields.wide_on or fields.wide_off or fields.uni_on or fields.uni_off then
-		local node = minetest.get_node(pos)
-		local meta = minetest.get_meta(pos)
+		local node = core.get_node(pos)
+		local meta = core.get_meta(pos)
 		local change_wide
 		local change_uni
 
@@ -1415,19 +1423,19 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			log("action", "%s flipped the wide-font switch to %q at %s",
 				(playername or ""),
 				(fields.wide_on and "off" or "on"),
-				minetest.pos_to_string(pos)
+				core.pos_to_string(pos)
 			)
 			signs_lib.update_sign(pos, fields)
-			minetest.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
+			core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
 		end
 		if change_uni then
 			log("action", "%s flipped the unicode-font switch to %q at %s",
 				(playername or ""),
 				(fields.uni_on and "off" or "on"),
-				minetest.pos_to_string(pos)
+				core.pos_to_string(pos)
 			)
 			signs_lib.update_sign(pos, fields)
-			minetest.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
+			core.show_formspec(playername, "signs_lib:sign", get_sign_formspec(pos, node.name))
 		end
 	end
 end)
