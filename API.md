@@ -29,7 +29,7 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
 
   * `mesh = "string"`
 
-    Default: "signs_lib_standard_wall_sign.obj".
+    Default: "signs_lib_standard_sign_wall.obj" for the "wallmounted" modes, "signs_lib_standard_facedir_sign_wall.obj" for all others.
 
   * `paramtype = "string"`
 
@@ -37,7 +37,21 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
 
   * `paramtype2 = "string"`
 
-    As with any other node, this determines how param2 is interpreted.  Since these are signs, only two modes make sense: "wallmounted" and "facedir".  Any other string is the same as "facedir".
+    As with any other node, this determines how param2 is interpreted.  These modes are supported:
+
+    * "wallmounted" and "facedir"
+    * "4dir": like "facedir", but the sign can't be placed flat on a floor or ceiling.
+    * "degrotate": the sign can be turned to any angle, in 1.5° steps.  It's placed flush against a wall, or facing the way the player is looking if placed on a floor or ceiling.  The screwdriver turns it by 15° per click.
+    * "colorwallmounted", "colorfacedir", "color4dir", and "colordegrotate": same as the above, but colorable.  You'll need to set `palette` too, as with any other colored node.  "colordegrotate" only has room for 15° steps.
+
+    Any other string is the same as "facedir".  All modes other than the "wallmounted" ones need a "facedir"-style model (see [MODELS.md](MODELS.md)).
+
+    The hanging, yard, and on-pole versions of the sign don't always use the same mode as the base sign:
+
+    * Hanging and yard signs use "facedir", or "color4dir" if the base sign is colored.  If the base sign uses "degrotate" or "colordegrotate", so do they.
+    * On-pole signs use the base sign's mode, except that "degrotate" becomes "facedir" and "colordegrotate" becomes "color4dir", since they have to line up with the pole.
+
+    The engine doesn't rotate the selection boxes of "degrotate" and "colordegrotate" nodes, so if you supply your own, make them big enough to cover the sign at any angle.
 
     Default: "wallmounted"
 
@@ -180,9 +194,10 @@ In this text, common terms such as `pos`, `node`, or `placer`/`digger` will not 
           yaw = signs_lib.wallmounted_yaw
         }
         ```
-      * `signs_lib.standard_yaw` is also available as a yaw preset, if desired.
+      * `signs_lib.standard_yaw` is also available as a yaw preset, for "facedir" and "4dir" signs.
+      * The yaw table is ignored for "degrotate" signs, as their angle comes straight from param2.
 
-    * a string reading "standard", which tells `signs_lib` to use the standard wood/steel sign model, in wallmounted mode.  Equivalent to the example above.
+    * a string reading "standard", which tells `signs_lib` to use the standard wood/steel sign model, with the yaw preset that suits the sign's `paramtype2`.  For wallmounted signs, it's equivalent to the example above.
     * nothing at all: if omitted, the sign will not have a formspec, basically all text-related settings will be ignored and/or omitted entirely, and no entity will be spawned for this sign, thus the sign will not be writable.  This is the default, and is of course what one would want for any sign that's just an image wrapped around a model, as in most of the signs in [my street signs mod](https://forum.luanti.org/viewtopic.php?t=20866).
 
     Default:  **nil**
@@ -284,6 +299,18 @@ signs_lib.register_sign("basic_signs:sign_wall_glass", {
 #### Helper functions
 
 You probably won't need to call any of these directly.
+
+* `signs_lib.split_param2(param2, paramtype2)`
+
+  Returns the rotation part of `param2`, the color part (such that both add up to `param2`), and the `paramtype2` with any "color" prefix removed.
+
+* `signs_lib.dir_to_param2(dir, paramtype2, color)`
+
+  Returns the `param2` value that makes a sign face horizontally along `dir`.  `color` is optional, and is a color part as returned by `signs_lib.split_param2()`.
+
+* `signs_lib.get_horizontal_facedir(node, def)`
+
+  Returns the direction a sign is facing as a number from 0 to 3, as in "facedir" mode, regardless of the sign's actual `paramtype2`.  "degrotate" angles are rounded to the nearest 90°.  Returns **nil** if the sign is lying flat.  Useful in `check_for_pole` and `check_for_horiz_pole` callbacks.
 
 * `signs_lib.read_image_size(filename)`
 

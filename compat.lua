@@ -111,6 +111,9 @@ if core.get_modpath("streetspoles") then
 		[15] = true
 	}
 
+	local htj_by_facedir = { [0] = htj_north, htj_east, htj_south, htj_west }
+	local vtj_by_facedir = { [0] = vtj_north, vtj_east, vtj_south, vtj_west }
+
 	core.override_item("streets:bigpole", {
 		check_for_pole = function(pos, _node, _def, ppos, pnode, _pdef)
 			if pnode.param2 < 4
@@ -121,65 +124,24 @@ if core.get_modpath("streetspoles") then
 		end,
 
 		check_for_horiz_pole = function(_pos, node, def, _ppos, pnode, _pdef)
+			local fdir = signs_lib.get_horizontal_facedir(node, def)
 			if pnode.param2 > 3 and pnode.param2 < 12 then
-				if def.paramtype2 == "wallmounted" then
-					if node.param2 == 2 or node.param2 == 3 -- E/W
-						then return true
-					end
-				else
-					if node.param2 == 1 or node.param2 == 3 -- E/W
-						then return true
-					end
-				end
+				return fdir == 1 or fdir == 3 -- E/W
 			elseif pnode.param2 > 11 and pnode.param2 < 20 then
-				if def.paramtype2 == "wallmounted" then
-					if node.param2 == 4 or node.param2 == 5 then
-						return true
-					end
-				else
-					if node.param2 == 0 or node.param2 == 2 then
-						return true
-					end
-				end
+				return fdir == 0 or fdir == 2 -- N/S
 			end
 		end
 	})
 
 	core.override_item("streets:bigpole_tjunction", {
 		check_for_pole = function(_pos, node, def, _ppos, pnode, _pdef)
-			if def.paramtype2 == "wallmounted" then
-				if   (node.param2 == 4 and vtj_north[pnode.param2])
-				  or (node.param2 == 2 and vtj_east[pnode.param2])
-				  or (node.param2 == 5 and vtj_south[pnode.param2])
-				  or (node.param2 == 3 and vtj_west[pnode.param2]) then
-					return true
-				end
-			else
-				if   (node.param2 == 0 and vtj_north[pnode.param2])
-				  or (node.param2 == 1 and vtj_east[pnode.param2])
-				  or (node.param2 == 2 and vtj_south[pnode.param2])
-				  or (node.param2 == 3 and vtj_west[pnode.param2]) then
-					return true
-				end
-			end
+			local joints = vtj_by_facedir[signs_lib.get_horizontal_facedir(node, def)]
+			return joints and joints[pnode.param2]
 		end,
 
 		check_for_horiz_pole = function(_pos, node, def, _ppos, pnode, _pdef)
-			if def.paramtype2 == "wallmounted" then
-				if   (node.param2 == 4 and htj_north[pnode.param2])
-				  or (node.param2 == 2 and htj_east[pnode.param2])
-				  or (node.param2 == 5 and htj_south[pnode.param2])
-				  or (node.param2 == 3 and htj_west[pnode.param2]) then
-					return true
-				end
-			else
-				if   (node.param2 == 0 and htj_north[pnode.param2])
-				  or (node.param2 == 1 and htj_east[pnode.param2])
-				  or (node.param2 == 2 and htj_south[pnode.param2])
-				  or (node.param2 == 3 and htj_west[pnode.param2]) then
-					return true
-				end
-			end
+			local joints = htj_by_facedir[signs_lib.get_horizontal_facedir(node, def)]
+			return joints and joints[pnode.param2]
 		end
 	})
 

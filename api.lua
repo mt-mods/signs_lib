@@ -165,6 +165,58 @@ signs_lib.flip_walldir = {
 	[5] = 4
 }
 
+local param2_layouts = {
+	wallmounted      = { base = "wallmounted", divisor = 256 },
+	colorwallmounted = { base = "wallmounted", divisor = 8 },
+	facedir          = { base = "facedir",     divisor = 256 },
+	colorfacedir     = { base = "facedir",     divisor = 32 },
+	["4dir"]         = { base = "4dir",        divisor = 4 },
+	color4dir        = { base = "4dir",        divisor = 4 },
+	degrotate        = { base = "degrotate",   divisor = 256, step = 1.5 },
+	colordegrotate   = { base = "degrotate",   divisor = 32,  step = 15 },
+}
+
+local DEGROTATE_CLICK = 15
+
+local wallmounted_to_facedir = { [2] = 1, [3] = 3, [4] = 0, [5] = 2 }
+
+function signs_lib.split_param2(param2, paramtype2)
+	local layout = param2_layouts[paramtype2]
+	if not layout then
+		return param2, 0, paramtype2
+	end
+	local rotation = param2 % layout.divisor
+	local color = core.is_colored_paramtype(paramtype2) and param2 - rotation or 0
+	return rotation, color, layout.base
+end
+
+function signs_lib.dir_to_param2(dir, paramtype2, color)
+	local layout = param2_layouts[paramtype2] or param2_layouts.facedir
+	local rotation
+	if layout.base == "wallmounted" then
+		rotation = core.dir_to_wallmounted(dir)
+	elseif layout.base == "degrotate" then
+		local degrees = math.deg(core.dir_to_yaw(dir))
+		rotation = math.floor(degrees / layout.step + 0.5) % (360 / layout.step)
+	else
+		rotation = core.dir_to_facedir(dir)
+	end
+	color = color or 0
+	return color - color % layout.divisor + rotation
+end
+
+function signs_lib.get_horizontal_facedir(node, def)
+	local rotation, _, base = signs_lib.split_param2(node.param2, def.paramtype2)
+	if base == "wallmounted" then
+		return wallmounted_to_facedir[rotation]
+	elseif base == "degrotate" then
+		local degrees = rotation * param2_layouts[def.paramtype2].step
+		return math.floor(-degrees / 90 + 0.5) % 4
+	elseif rotation < 4 then
+		return rotation
+	end
+end
+
 -- Initialize character texture cache
 local ctexcache = {}
 local ctexcache_wide = {}
@@ -227,25 +279,32 @@ function signs_lib.spawn_entity(pos, texture, glow)
 		obj = core.add_entity(pos, "signs_lib:text")
 	end
 
-	local yaw = def.entity_info.yaw[node.param2 + 1]
+	local rotation, _, base = signs_lib.split_param2(node.param2, def.paramtype2)
+	local yaw
 	local pitch = 0
+
+	if base == "degrotate" then
+		yaw = math.rad(rotation * param2_layouts[def.paramtype2].step)
+	else
+		yaw = def.entity_info.yaw[rotation + 1]
+	end
 
 	if not string.find(node.name, "onpole") and not string.find(node.name, "hanging") then
 		local rot90 = math.pi/2
 
-		if def.paramtype2 == "wallmounted" then
-			if node.param2 == 1 then -- on floor
+		if base == "wallmounted" then
+			if rotation == 1 then -- on floor
 				pitch = -rot90
 				yaw = 0
-			elseif node.param2 == 0 then -- on ceiling
+			elseif rotation == 0 then -- on ceiling
 				pitch = rot90
 				yaw = math.pi
 			end
-		elseif def.paramtype2 == "facedir" then
-			if node.param2 == 4 then
+		elseif base == "facedir" then
+			if rotation == 4 then
 				pitch = -rot90
 				yaw = 0
-			elseif node.param2 == 6 then
+			elseif rotation == 6 then
 				pitch = rot90
 				yaw = math.pi
 			end
@@ -323,55 +382,61 @@ function signs_lib.handle_rotation(pos, node, user, mode)
 	  or mode ~= screwdriver.ROTATE_FACE then
 		return false
 	end
-	local newparam2
+	local newrot
 	local tpos = pos
 	local def = core.registered_items[node.name]
+	local rotation, color, base = signs_lib.split_param2(node.param2, def.paramtype2)
 
 	if string.match(node.name, "_onpole") then
 		if not string.match(node.name, "_horiz") then
-			newparam2 = signs_lib.rotate_walldir_simple[node.param2] or 4
+			newrot = signs_lib.rotate_walldir_simple[rotation] or 4
 			local t = signs_lib.wall_fdir_to_back_left
 
-			if def.paramtype2 ~= "wallmounted" then
-				newparam2 = signs_lib.rotate_facedir_simple[node.param2] or 0
+			if base ~= "wallmounted" then
+				newrot = signs_lib.rotate_facedir_simple[rotation] or 0
 				t  = signs_lib.fdir_to_back_left
 			end
 
 			tpos = {
-				x = pos.x + t[node.param2][1],
+				x = pos.x + t[rotation][1],
 				y = pos.y,
-				z = pos.z + t[node.param2][2]
+				z = pos.z + t[rotation][2]
 			}
 		else
 			-- flip the sign to the other side of the horizontal pole
-			newparam2 = signs_lib.flip_walldir[node.param2] or 4
+			newrot = signs_lib.flip_walldir[rotation] or 4
 			local t = signs_lib.wall_fdir_flip_to_back
 
-			if def.paramtype2 ~= "wallmounted" then
-				newparam2 = signs_lib.flip_facedir[node.param2] or 0
+			if base ~= "wallmounted" then
+				newrot = signs_lib.flip_facedir[rotation] or 0
 				t  = signs_lib.fdir_flip_to_back
 			end
 
 			tpos = {
-				x = pos.x + t[node.param2][1],
+				x = pos.x + t[rotation][1],
 				y = pos.y,
-				z = pos.z + t[node.param2][2]
+				z = pos.z + t[rotation][2]
 			}
 		end
 		local node2 = core.get_node(tpos)
 		local def2 = core.registered_items[node2.name]
 		if not def2 or not def2.buildable_to then return true end -- undefined, or not buildable_to.
 
-		core.set_node(tpos, {name = node.name, param2 = newparam2})
+		core.set_node(tpos, {name = node.name, param2 = color + newrot})
 		core.get_meta(tpos):from_table(core.get_meta(pos):to_table())
 		core.remove_node(pos)
 		signs_lib.delete_objects(pos)
-	elseif string.match(node.name, "_hanging") or string.match(node.name, "yard") then
-		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir_simple[node.param2] or 0 })
-	elseif core.registered_items[node.name].paramtype2 == "wallmounted" then
-		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_walldir[node.param2] or 0 })
+	elseif base == "degrotate" then
+		-- the angle increases counterclockwise, but the other types turn clockwise
+		local step = param2_layouts[def.paramtype2].step
+		newrot = (rotation - DEGROTATE_CLICK / step) % (360 / step)
+		core.swap_node(tpos, { name = node.name, param2 = color + newrot })
+	elseif base == "4dir" or string.match(node.name, "_hanging") or string.match(node.name, "yard") then
+		core.swap_node(tpos, { name = node.name, param2 = color + (signs_lib.rotate_facedir_simple[rotation] or 0) })
+	elseif base == "wallmounted" then
+		core.swap_node(tpos, { name = node.name, param2 = color + (signs_lib.rotate_walldir[rotation] or 0) })
 	else
-		core.swap_node(tpos, { name = node.name, param2 = signs_lib.rotate_facedir[node.param2] or 0 })
+		core.swap_node(tpos, { name = node.name, param2 = color + (signs_lib.rotate_facedir[rotation] or 0) })
 	end
 
 	signs_lib.update_sign(tpos)
@@ -1035,35 +1100,36 @@ function signs_lib.after_place_node(pos, placer, itemstack, pointed_thing, locke
 	no_wall_name = string.gsub(no_wall_name, "_onpole", "")
 
 	local def = core.registered_items[signname]
+	local _, color, base = signs_lib.split_param2(core.get_node(pos).param2, def.paramtype2)
+	local lookdir = core.yaw_to_dir(placer:get_look_horizontal())
+	local on_ceiling = signs_lib.check_for_ceiling(pointed_thing)
+	local on_floor = signs_lib.check_for_floor(pointed_thing)
+
+	local function place_as(name, dir)
+		local paramtype2 = core.registered_items[name].paramtype2
+		core.swap_node(pos, {name = name, param2 = signs_lib.dir_to_param2(dir, paramtype2, color)})
+	end
+
+	if base == "degrotate" then
+		if on_ceiling or on_floor then
+			place_as(signname, lookdir)
+		else
+			place_as(signname, vector.subtract(pointed_thing.under, pointed_thing.above))
+		end
+	end
 
 	if def.allow_onpole and signs_lib.check_for_pole(pos, pointed_thing) and not controls.sneak then
-		local newparam2
-		local lookdir = core.yaw_to_dir(placer:get_look_horizontal())
-		if def.paramtype2 == "wallmounted" then
-			newparam2 = core.dir_to_wallmounted(lookdir)
-		else
-			newparam2 = core.dir_to_facedir(lookdir)
-		end
-		core.swap_node(pos, {name = no_wall_name.."_onpole", param2 = newparam2})
+		place_as(no_wall_name.."_onpole", lookdir)
 	elseif def.allow_onpole_horizontal and signs_lib.check_for_horizontal_pole(pos, pointed_thing) and not controls.sneak then
-		local newparam2
-		local lookdir = core.yaw_to_dir(placer:get_look_horizontal())
-		if def.paramtype2 == "wallmounted" then
-			newparam2 = core.dir_to_wallmounted(lookdir)
-		else
-			newparam2 = core.dir_to_facedir(lookdir)
-		end
-		core.swap_node(pos, {name = no_wall_name.."_onpole_horiz", param2 = newparam2})
-	elseif def.allow_hanging and signs_lib.check_for_ceiling(pointed_thing) and not controls.sneak then
-		local newparam2 = core.dir_to_facedir(placer:get_look_dir())
-		core.swap_node(pos, {name = no_wall_name.."_hanging", param2 = newparam2})
-	elseif def.allow_yard and signs_lib.check_for_floor(pointed_thing) and not controls.sneak then
-		local newparam2 = core.dir_to_facedir(placer:get_look_dir())
-		core.swap_node(pos, {name = no_wall_name.."_yard", param2 = newparam2})
-	elseif def.paramtype2 == "facedir" and signs_lib.check_for_ceiling(pointed_thing) then
-		core.swap_node(pos, {name = signname, param2 = 6})
-	elseif def.paramtype2 == "facedir" and signs_lib.check_for_floor(pointed_thing) then
-		core.swap_node(pos, {name = signname, param2 = 4})
+		place_as(no_wall_name.."_onpole_horiz", lookdir)
+	elseif def.allow_hanging and on_ceiling and not controls.sneak then
+		place_as(no_wall_name.."_hanging", lookdir)
+	elseif def.allow_yard and on_floor and not controls.sneak then
+		place_as(no_wall_name.."_yard", lookdir)
+	elseif base == "facedir" and on_ceiling then
+		core.swap_node(pos, {name = signname, param2 = color + 6})
+	elseif base == "facedir" and on_floor then
+		core.swap_node(pos, {name = signname, param2 = color + 4})
 	end
 
 	if locked then
@@ -1094,14 +1160,33 @@ local glow_drops = function(pos, _oldnode, oldmetadata, digger)
 	end
 end
 
+local function make_any_angle_box(box)
+	local b = box.fixed
+	local x = math.max(math.abs(b[1]), math.abs(b[4]))
+	local z = math.max(math.abs(b[3]), math.abs(b[6]))
+	local r = math.min(math.sqrt(x * x + z * z), 0.5)
+	return {
+		type = "fixed",
+		fixed = { -r, b[2], -r, r, b[5], r }
+	}
+end
+
 function signs_lib.register_sign(name, raw_def)
 	local def = table.copy(raw_def)
 	def.is_ground_content = false
 
+	def.paramtype2 = raw_def.paramtype2 or "wallmounted"
+	local _, _, base = signs_lib.split_param2(0, def.paramtype2)
+	local is_colored = core.is_colored_paramtype(def.paramtype2)
+	local is_wallmounted = base == "wallmounted"
+	local is_degrotate = base == "degrotate"
+
+	local upright_paramtype2 = is_colored and "color4dir" or "facedir"
+
 	if raw_def.entity_info == "standard" then
 		def.entity_info = {
 			mesh = "signs_lib_standard_sign_entity_wall.obj",
-			yaw = signs_lib.wallmounted_yaw
+			yaw = is_wallmounted and signs_lib.wallmounted_yaw or signs_lib.standard_yaw
 		}
 	elseif raw_def.entity_info then
 		def.entity_info = raw_def.entity_info
@@ -1139,11 +1224,12 @@ function signs_lib.register_sign(name, raw_def)
 
 	def.paramtype           = raw_def.paramtype           or "light"
 	def.drawtype            = raw_def.drawtype            or "mesh"
-	def.mesh                = raw_def.mesh                or "signs_lib_standard_sign_wall.obj"
+	def.mesh                = raw_def.mesh                or (is_wallmounted
+		and "signs_lib_standard_sign_wall.obj" or "signs_lib_standard_facedir_sign_wall.obj")
 	def.wield_image         = raw_def.wield_image         or def.inventory_image
-	def.drop                = raw_def.drop                or name
+	def.drop                = raw_def.drop                or (is_colored
+		and {items = {{items = {name}, inherit_color = true}}} or name)
 	def.sounds              = raw_def.sounds              or signs_lib.standard_wood_sign_sounds
-	def.paramtype2          = raw_def.paramtype2          or "wallmounted"
 	def.on_rotate           = raw_def.on_rotate           or signs_lib.handle_rotation
 
 	if raw_def.groups then
@@ -1155,7 +1241,10 @@ function signs_lib.register_sign(name, raw_def)
 	-- force all signs into the sign group
 	def.groups.sign = def.groups.sign or 1
 
-	local cbox = signs_lib.make_selection_boxes(35, 25)
+	local cbox = signs_lib.make_selection_boxes(35, 25, nil, nil, nil, nil, not is_wallmounted)
+	if is_degrotate then
+		cbox = make_any_angle_box(cbox)
+	end
 
 	def.selection_box = raw_def.selection_box or cbox
 	def.node_box      = table.copy(raw_def.node_box or raw_def.selection_box or cbox)
@@ -1183,16 +1272,24 @@ function signs_lib.register_sign(name, raw_def)
 			offset = 0.35
 		end
 
+		if is_degrotate then
+			othermounts_def.paramtype2 = upright_paramtype2
+			othermounts_def.selection_box = signs_lib.make_selection_boxes(35, 25, nil, nil, nil, offset / 0.0254, true)
+			if othermounts_def.entity_info then
+				othermounts_def.entity_info.yaw = signs_lib.standard_yaw
+			end
+		end
+
 		othermounts_def.selection_box = raw_def.onpole_selection_box or othermounts_def.selection_box
 		othermounts_def.node_box = raw_def.onpole_node_box or othermounts_def.selection_box
 
-		if othermounts_def.paramtype2 == "wallmounted" then
+		if is_wallmounted then
 			othermounts_def.node_box.wall_side[1] = def.node_box.wall_side[1] - offset
 			othermounts_def.node_box.wall_side[4] = def.node_box.wall_side[4] - offset
 
 			othermounts_def.selection_box.wall_side[1] = def.selection_box.wall_side[1] - offset
 			othermounts_def.selection_box.wall_side[4] = def.selection_box.wall_side[4] - offset
-		else
+		elseif not is_degrotate then
 			othermounts_def.node_box.fixed[3] = def.node_box.fixed[3] + offset
 			othermounts_def.node_box.fixed[6] = def.node_box.fixed[6] + offset
 
@@ -1236,9 +1333,12 @@ function signs_lib.register_sign(name, raw_def)
 	if raw_def.allow_hanging then
 
 		local hanging_def = table.copy(def)
-		hanging_def.paramtype2 = "facedir"
+		hanging_def.paramtype2 = is_degrotate and def.paramtype2 or upright_paramtype2
 
 		local hcbox = signs_lib.make_selection_boxes(35, 32, nil, 0, 3, -18.5, true)
+		if is_degrotate then
+			hcbox = make_any_angle_box(hcbox)
+		end
 
 		hanging_def.selection_box = raw_def.hanging_selection_box or hcbox
 		hanging_def.node_box = raw_def.hanging_node_box or raw_def.hanging_selection_box or hcbox
@@ -1263,9 +1363,12 @@ function signs_lib.register_sign(name, raw_def)
 	if raw_def.allow_yard then
 
 		local ydef = table.copy(def)
-		ydef.paramtype2 = "facedir"
+		ydef.paramtype2 = is_degrotate and def.paramtype2 or upright_paramtype2
 
 		local ycbox = signs_lib.make_selection_boxes(35, 34.5, false, 0, -1.25, -19.69, true)
+		if is_degrotate then
+			ycbox = make_any_angle_box(ycbox)
+		end
 
 		ydef.selection_box = raw_def.yard_selection_box or ycbox
 		ydef.tiles[3] = raw_def.tiles[5] or "default_wood.png"
